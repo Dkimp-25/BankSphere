@@ -7,8 +7,8 @@ namespace BankSphere.Entity
     public class Branch
     {
         private int _branchId;
-        private string _branchName = string.Empty;
-        private string _city = string.Empty;
+        private string _branchName = "";
+        private string _city = "";
 
         public Branch() { }
 
@@ -19,10 +19,13 @@ namespace BankSphere.Entity
             _city = city;
         }
 
-        public int BranchID { get => _branchId; set => _branchId = value; }
-        public string BranchName { get => _branchName; set => _branchName = value; }
-        public string City { get => _city; set => _city = value; }
+        public int BranchID { get { return _branchId; } set { _branchId = value; } }
+        public string BranchName { get { return _branchName; } set { _branchName = value; } }
+        public string City { get { return _city; } set { _city = value; } }
 
-        public override string ToString() => $"Branch #{_branchId}: {_branchName} ({_city})";
+        public override string ToString()
+        {
+            return $"Branch #{_branchId}: {_branchName} ({_city})";
+        }
     }
 }

@@ -9,7 +9,7 @@ namespace BankSphere.Entity
     {
         private int _transactionId;
         private int _accountId;
-        private string _transactionType = string.Empty;
+        private string _transactionType = "";
         private decimal _amount;
         private DateTime _transactionDate;
         private int? _relatedAccountId;
@@ -18,34 +18,28 @@ namespace BankSphere.Entity
 
         public Transaction(int transactionId, int accountId, string type, decimal amount, DateTime date, int? relatedAccountId = null)
         {
-            Amount = amount;
+            if (amount <= 0)
+            {
+                throw new ArgumentException("Amount must be greater than 0.");
+            }
             _transactionId = transactionId;
             _accountId = accountId;
             _transactionType = type;
+            _amount = amount;
             _transactionDate = date;
             _relatedAccountId = relatedAccountId;
         }
 
-        public int TransactionID { get => _transactionId; set => _transactionId = value; }
-        public int AccountID { get => _accountId; set => _accountId = value; }
-        public string TransactionType { get => _transactionType; set => _transactionType = value; }
-        public decimal Amount
-        {
-            get => _amount;
-            set
-            {
-                if (value <= 0)
-                    throw new ArgumentException("Transaction amount must be > 0.");
-                _amount = value;
-            }
-        }
-        public DateTime TransactionDate { get => _transactionDate; set => _transactionDate = value; }
-        public int? RelatedAccountID { get => _relatedAccountId; set => _relatedAccountId = value; }
+        public int TransactionID { get { return _transactionId; } set { _transactionId = value; } }
+        public int AccountID { get { return _accountId; } set { _accountId = value; } }
+        public string TransactionType { get { return _transactionType; } set { _transactionType = value; } }
+        public decimal Amount { get { return _amount; } set { _amount = value; } }
+        public DateTime TransactionDate { get { return _transactionDate; } set { _transactionDate = value; } }
+        public int? RelatedAccountID { get { return _relatedAccountId; } set { _relatedAccountId = value; } }
 
         public override string ToString()
         {
-            string target = _relatedAccountId.HasValue ? $" -> To Acc #{_relatedAccountId.Value}" : "";
-            return $"Txn #{_transactionId} | Acc #{_accountId} | {_transactionType}: {_amount.ToString("C", new CultureInfo("en-IN"))}{target} | {_transactionDate:yyyy-MM-dd HH:mm}";
+            return $"Txn #{_transactionId} | Acc #{_accountId} | {_transactionType}: Rs.{_amount}";
         }
     }
 
@@ -57,7 +51,9 @@ namespace BankSphere.Entity
             : base(transactionId, fromAccountId, "Transfer", amount, date, toAccountId)
         {
             if (fromAccountId == toAccountId)
-                throw new ArgumentException("Source and destination accounts cannot be the same.");
+            {
+                throw new ArgumentException("Source and destination accounts cannot be same.");
+            }
         }
     }
 }

@@ -13,27 +13,30 @@ namespace BankSphere.Entity
         public CheckingAccount(int accountId, int customerId, decimal balance, DateOnly openedDate, decimal overdraftLimit, string status = "Active")
             : base(accountId, customerId, "Checking", balance, openedDate, status)
         {
-            OverdraftLimit = overdraftLimit;
+            if (overdraftLimit < 0)
+            {
+                throw new ArgumentException("Overdraft limit cannot be negative.");
+            }
+            _overdraftLimit = overdraftLimit;
         }
 
-        public decimal OverdraftLimit
-        {
-            get => _overdraftLimit;
-            set
-            {
-                if (value < 0)
-                    throw new ArgumentException("Overdraft limit cannot be negative.");
-                _overdraftLimit = value;
-            }
-        }
+        public decimal OverdraftLimit { get { return _overdraftLimit; } set { _overdraftLimit = value; } }
 
         public override void Withdraw(decimal amount)
         {
-            ValidateActiveAndAmount(amount);
+            if (Status != "Active")
+            {
+                throw new InvalidOperationException("Account is not active.");
+            }
+            if (amount <= 0)
+            {
+                throw new ArgumentException("Amount must be greater than 0.");
+            }
             if (Balance + _overdraftLimit < amount)
+            {
                 throw new InvalidOperationException("Exceeds balance and overdraft limit.");
-
-            AdjustBalance(-amount);
+            }
+            Balance = Balance - amount;
         }
     }
 }
