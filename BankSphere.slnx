@@ -1,3 +1,4 @@
 <Solution>
+  <Project Path="../BankSphere.Tests/BankSphere.Tests.csproj" Id="1617d9b0-cd84-4903-8fdf-f3d000941bd6" />
   <Project Path="BankSphere.csproj" />
 </Solution>

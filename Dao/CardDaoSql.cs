@@ -1,4 +1,4 @@
-﻿using BankSphere.Entity;
+using BankSphere.Entity;
 using BankSphere.Exceptions;
 using BankSphere.Util;
 using Microsoft.Data.SqlClient;
@@ -8,19 +8,21 @@ using System.Text;
 
 namespace BankSphere.Dao
 {
-    public class CardDaoSql : ICardService
+    public class CardDaoSql : ICardDao
     {
-        private IAccountService _accountDao;
+        private readonly SqlConnection conn = DBConnection.GetConnection();
+        private IAccountDao _accountDao;
+        private IFraudDetectionDao _fraudDao;
 
-        public CardDaoSql(IAccountService accountDao)
+        public CardDaoSql(IAccountDao accountDao, IFraudDetectionDao fraudDao)
         {
             _accountDao = accountDao;
+            _fraudDao = fraudDao;
         }
 
         public Card IssueCard(Card card)
         {
             _accountDao.GetAccountById(card.AccountID);
-            using SqlConnection conn = DBConnection.GetConnection();
             string sql = @"INSERT INTO Card (AccountID, CardNumberMasked, ExpiryDate, Status)
                            OUTPUT INSERTED.CardID
                            VALUES (@AccId, @Masked, @Expiry, @Status)";
@@ -37,7 +39,6 @@ namespace BankSphere.Dao
         public List<Card> GetCardsByAccountId(int accountId)
         {
             List<Card> cards = new List<Card>();
-            using SqlConnection conn = DBConnection.GetConnection();
             string sql = "SELECT * FROM Card WHERE AccountID = @AccId";
             using SqlCommand cmd = new SqlCommand(sql, conn);
             cmd.Parameters.AddWithValue("@AccId", accountId);
@@ -58,7 +59,6 @@ namespace BankSphere.Dao
 
         public bool BlockCard(int cardId)
         {
-            using SqlConnection conn = DBConnection.GetConnection();
             string sql = "UPDATE Card SET Status = 'Blocked' WHERE CardID = @Id";
             using SqlCommand cmd = new SqlCommand(sql, conn);
             cmd.Parameters.AddWithValue("@Id", cardId);
@@ -67,7 +67,7 @@ namespace BankSphere.Dao
 
         public bool Authorize(int cardId, decimal amount)
         {
-            using SqlConnection conn = DBConnection.GetConnection();
+            if (amount <= 0) throw new InvalidTransactionAmountException("Card payment amount must be > 0.");
             string sql = "SELECT * FROM Card WHERE CardID = @Id";
             using SqlCommand cmd = new SqlCommand(sql, conn);
             cmd.Parameters.AddWithValue("@Id", cardId);
@@ -95,8 +95,26 @@ namespace BankSphere.Dao
             if (acc.Status != "Active") throw new AccountFrozenException($"Account #{acc.AccountID} is {acc.Status}.");
             if (acc.Balance < amount) throw new InsufficientBalanceException("Insufficient balance for card payment.");
 
+            // 1. Deduct from Account & update DB
             acc.Withdraw(amount);
             _accountDao.UpdateAccount(acc);
+
+            DateTime now = DateTime.Now;
+            // 2. Record this Card Payment in [Transaction] table & get TransactionID
+            string txnSql = @"INSERT INTO [Transaction] (AccountID, TransactionType, Amount, TransactionDate, RelatedAccountID)
+                              OUTPUT INSERTED.TransactionID
+                              VALUES (@AccId, @Type, @Amount, @Date, NULL)";
+            using SqlCommand txnCmd = new SqlCommand(txnSql, conn);
+            txnCmd.Parameters.AddWithValue("@AccId", acc.AccountID);
+            txnCmd.Parameters.AddWithValue("@Type", "Withdrawal");
+            txnCmd.Parameters.AddWithValue("@Amount", amount);
+            txnCmd.Parameters.AddWithValue("@Date", now);
+            int txnId = (int)txnCmd.ExecuteScalar();
+
+            // 3. Evaluate Fraud Rules on this Card Transaction
+            Transaction txn = new Transaction(txnId, acc.AccountID, "Withdrawal", amount, now);
+            _fraudDao.Evaluate(txn);
+
             return true;
         }
     }

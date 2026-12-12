@@ -1,19 +1,20 @@
-﻿using BankSphere.Entity;
+using BankSphere.Dao;
+using BankSphere.Entity;
 using BankSphere.Exceptions;
 using System;
 using System.Collections.Generic;
 using System.Text;
 
-namespace BankSphere.Dao
+namespace BankSphere.Services
 {
-    public class TransactionServiceImpl : ITransactionService
+    public class TransactionServiceImpl : ITransactionDao
     {
-        private IAccountService _accountService;
-        private IFraudDetectionService _fraudService;
+        private IAccountDao _accountService;
+        private IFraudDetectionDao _fraudService;
         private List<Transaction> _transactions = new List<Transaction>();
         private int _nextTxnId = 1;
 
-        public TransactionServiceImpl(IAccountService accountService, IFraudDetectionService fraudService)
+        public TransactionServiceImpl(IAccountDao accountService, IFraudDetectionDao fraudService)
         {
             _accountService = accountService;
             _fraudService = fraudService;
@@ -27,6 +28,7 @@ namespace BankSphere.Dao
             if (acc.Status != "Active") throw new AccountFrozenException($"Account #{accountId} is {acc.Status}.");
 
             acc.Deposit(amount);
+            _accountService.UpdateAccount(acc);
             Transaction txn = new Transaction(_nextTxnId++, accountId, "Deposit", amount, DateTime.Now);
             _transactions.Add(txn);
             _fraudService.Evaluate(txn);
@@ -49,6 +51,7 @@ namespace BankSphere.Dao
                 throw new InsufficientBalanceException(ex.Message);
             }
 
+            _accountService.UpdateAccount(acc);
             Transaction txn = new Transaction(_nextTxnId++, accountId, "Withdrawal", amount, DateTime.Now);
             _transactions.Add(txn);
             _fraudService.Evaluate(txn);
@@ -58,6 +61,7 @@ namespace BankSphere.Dao
         public Transaction Transfer(int fromAccountId, int toAccountId, decimal amount)
         {
             if (amount <= 0) throw new InvalidTransactionAmountException("Transfer amount must be > 0.");
+            if (fromAccountId == toAccountId) throw new ArgumentException("Source and destination accounts cannot be same.");
 
             Account fromAcc = _accountService.GetAccountById(fromAccountId);
             Account toAcc = _accountService.GetAccountById(toAccountId);
@@ -75,6 +79,8 @@ namespace BankSphere.Dao
             }
 
             toAcc.Deposit(amount);
+            _accountService.UpdateAccount(fromAcc);
+            _accountService.UpdateAccount(toAcc);
 
             TransferTransaction txn = new TransferTransaction(_nextTxnId++, fromAccountId, toAccountId, amount, DateTime.Now);
             _transactions.Add(txn);

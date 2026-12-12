@@ -1,4 +1,4 @@
-﻿using BankSphere.Entity;
+using BankSphere.Entity;
 using BankSphere.Exceptions;
 using BankSphere.Util;
 using Microsoft.Data.SqlClient;
@@ -8,11 +8,11 @@ using System.Text;
 
 namespace BankSphere.Dao
 {
-    public class CustomerDaoSql : ICustomerService
+    public class CustomerDaoSql : ICustomerDao
     {
+        private readonly SqlConnection conn = DBConnection.GetConnection();
         public Customer RegisterCustomer(Customer customer)
         {
-            using SqlConnection conn = DBConnection.GetConnection();
 
             // Check duplicate Email or NationalID
             string checkSql = "SELECT COUNT(*) FROM Customer WHERE Email = @Email OR NationalID = @NID";
@@ -40,7 +40,6 @@ namespace BankSphere.Dao
 
         public Customer GetCustomerById(int customerId)
         {
-            using SqlConnection conn = DBConnection.GetConnection();
             string sql = "SELECT * FROM Customer WHERE CustomerID = @Id";
             using SqlCommand cmd = new SqlCommand(sql, conn);
             cmd.Parameters.AddWithValue("@Id", customerId);
@@ -61,7 +60,6 @@ namespace BankSphere.Dao
 
         public Customer GetCustomerByNationalId(string nationalId)
         {
-            using SqlConnection conn = DBConnection.GetConnection();
             string sql = "SELECT * FROM Customer WHERE NationalID = @NID";
             using SqlCommand cmd = new SqlCommand(sql, conn);
             cmd.Parameters.AddWithValue("@NID", nationalId);
@@ -82,7 +80,6 @@ namespace BankSphere.Dao
 
         public bool UpdateCustomer(Customer customer)
         {
-            using SqlConnection conn = DBConnection.GetConnection();
             string sql = "UPDATE Customer SET FirstName = @FirstName, LastName = @LastName, Email = @Email WHERE CustomerID = @Id";
             using SqlCommand cmd = new SqlCommand(sql, conn);
             cmd.Parameters.AddWithValue("@FirstName", customer.FirstName);
@@ -94,7 +91,6 @@ namespace BankSphere.Dao
 
         public bool DeleteCustomer(int customerId)
         {
-            using SqlConnection conn = DBConnection.GetConnection();
             string sql = "DELETE FROM Customer WHERE CustomerID = @Id";
             using SqlCommand cmd = new SqlCommand(sql, conn);
             cmd.Parameters.AddWithValue("@Id", customerId);

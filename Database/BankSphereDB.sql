@@ -2,6 +2,10 @@
 -- PART 1: CREATE DATABASE
 -- =========================================================
 CREATE DATABASE BankSphereDB;
+GO
+
+USE BankSphereDB;
+GO
 
 -- =========================================================
 -- PART 2: CREATE TABLES WITH CONSTRAINTS (DDL)

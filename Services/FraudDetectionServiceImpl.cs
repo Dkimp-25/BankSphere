@@ -1,11 +1,11 @@
-﻿using BankSphere.Entity;
+using BankSphere.Dao;
+using BankSphere.Entity;
 using System;
 using System.Collections.Generic;
-using System.Text;
 
-namespace BankSphere.Dao
+namespace BankSphere.Services
 {
-    public class FraudDetectionServiceImpl : IFraudDetectionService
+    public class FraudDetectionServiceImpl : IFraudDetectionDao
     {
         private List<FraudFlag> _flags = new List<FraudFlag>();
         private List<Transaction> _recentTransactions = new List<Transaction>();
@@ -24,25 +24,40 @@ namespace BankSphere.Dao
             }
 
             // Rule 2: 3 or more transfers from same account within 10 minutes
-            int count = 0;
-            foreach (var t in _recentTransactions)
+            if (transaction.TransactionType == "Transfer")
             {
-                if (t.AccountID == transaction.AccountID &&
-                    t.TransactionType == "Transfer" &&
-                    (transaction.TransactionDate - t.TransactionDate).TotalMinutes <= 10)
+                int count = 0;
+                foreach (var t in _recentTransactions)
                 {
-                    count++;
+                    double minutesDiff = (transaction.TransactionDate - t.TransactionDate).TotalMinutes;
+                    if (t.AccountID == transaction.AccountID &&
+                        t.TransactionType == "Transfer" &&
+                        minutesDiff >= 0 &&
+                        minutesDiff <= 10)
+                    {
+                        count++;
+                    }
+                }
+
+                if (count >= 3)
+                {
+                    FraudFlag flag = new FraudFlag(_nextFlagId++, transaction.TransactionID, "3+ rapid transfers within 10 minutes", DateTime.Now);
+                    _flags.Add(flag);
+                    return flag;
                 }
             }
 
-            if (count >= 3)
-            {
-                FraudFlag flag = new FraudFlag(_nextFlagId++, transaction.TransactionID, "3+ rapid transfers within 10 minutes", DateTime.Now);
-                _flags.Add(flag);
-                return flag;
-            }
-
             return null;
+        }
+
+        public List<FraudFlag> GetReviewedFlags()
+        {
+            List<FraudFlag> reviewed = new List<FraudFlag>();
+            foreach (var f in _flags)
+            {
+                if (f.Reviewed) reviewed.Add(f);
+            }
+            return reviewed;
         }
 
         public List<FraudFlag> GetUnreviewedFlags()

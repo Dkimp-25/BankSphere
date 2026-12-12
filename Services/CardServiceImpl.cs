@@ -1,18 +1,18 @@
-﻿using BankSphere.Entity;
+using BankSphere.Dao;
+using BankSphere.Entity;
 using BankSphere.Exceptions;
 using System;
 using System.Collections.Generic;
-using System.Text;
 
-namespace BankSphere.Dao
+namespace BankSphere.Services
 {
-    public class CardServiceImpl : ICardService
+    public class CardServiceImpl : ICardDao
     {
-        private IAccountService _accountService;
+        private IAccountDao _accountService;
         private List<Card> _cards = new List<Card>();
         private int _nextCardId = 1;
 
-        public CardServiceImpl(IAccountService accountService)
+        public CardServiceImpl(IAccountDao accountService)
         {
             _accountService = accountService;
         }
@@ -50,6 +50,8 @@ namespace BankSphere.Dao
 
         public bool Authorize(int cardId, decimal amount)
         {
+            if (amount <= 0) throw new InvalidTransactionAmountException("Card payment amount must be > 0.");
+
             Card? target = null;
             foreach (var c in _cards)
             {
@@ -65,6 +67,7 @@ namespace BankSphere.Dao
             if (acc.Balance < amount) throw new InsufficientBalanceException("Insufficient balance for card payment.");
 
             acc.Withdraw(amount);
+            _accountService.UpdateAccount(acc);
             return true;
         }
     }

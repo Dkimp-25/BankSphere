@@ -1,4 +1,4 @@
-﻿using BankSphere.Entity;
+using BankSphere.Entity;
 using BankSphere.Exceptions;
 using BankSphere.Util;
 using Microsoft.Data.SqlClient;
@@ -8,11 +8,12 @@ using System.Text;
 
 namespace BankSphere.Dao
 {
-    public class AccountDaoSql : IAccountService
+    public class AccountDaoSql : IAccountDao
     {
+        private readonly SqlConnection conn = DBConnection.GetConnection();
         public Account OpenAccount(Account account)
         {
-            using SqlConnection conn = DBConnection.GetConnection();
+             
             string sql = @"INSERT INTO Account (CustomerID, AccountType, Balance, OpenedDate, Status)
                            OUTPUT INSERTED.AccountID
                            VALUES (@CustId, @Type, @Balance, @OpenedDate, @Status)";
@@ -29,7 +30,6 @@ namespace BankSphere.Dao
 
         public Account GetAccountById(int accountId)
         {
-            using SqlConnection conn = DBConnection.GetConnection();
             string sql = "SELECT * FROM Account WHERE AccountID = @Id";
             using SqlCommand cmd = new SqlCommand(sql, conn);
             cmd.Parameters.AddWithValue("@Id", accountId);
@@ -45,7 +45,6 @@ namespace BankSphere.Dao
         public List<Account> GetAccountsByCustomerId(int customerId)
         {
             List<Account> list = new List<Account>();
-            using SqlConnection conn = DBConnection.GetConnection();
             string sql = "SELECT * FROM Account WHERE CustomerID = @CustId";
             using SqlCommand cmd = new SqlCommand(sql, conn);
             cmd.Parameters.AddWithValue("@CustId", customerId);
@@ -60,7 +59,6 @@ namespace BankSphere.Dao
 
         public bool UpdateAccount(Account account)
         {
-            using SqlConnection conn = DBConnection.GetConnection();
             string sql = "UPDATE Account SET Balance = @Balance, Status = @Status WHERE AccountID = @Id";
             using SqlCommand cmd = new SqlCommand(sql, conn);
             cmd.Parameters.AddWithValue("@Balance", account.Balance);
@@ -71,7 +69,6 @@ namespace BankSphere.Dao
 
         public bool CloseAccount(int accountId)
         {
-            using SqlConnection conn = DBConnection.GetConnection();
             string sql = "UPDATE Account SET Status = 'Closed' WHERE AccountID = @Id";
             using SqlCommand cmd = new SqlCommand(sql, conn);
             cmd.Parameters.AddWithValue("@Id", accountId);

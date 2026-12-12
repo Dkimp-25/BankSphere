@@ -1,12 +1,13 @@
-﻿using BankSphere.Entity;
+﻿using BankSphere.Dao;
+using BankSphere.Entity;
 using BankSphere.Exceptions;
 using System;
 using System.Collections.Generic;
 using System.Text;
 
-namespace BankSphere.Dao
+namespace BankSphere.Services
 {
-    public class CustomerServiceImpl : ICustomerService
+    public class CustomerServiceImpl : ICustomerDao
     {
         private List<Customer> _customers = new List<Customer>();
         private int _nextId = 1;

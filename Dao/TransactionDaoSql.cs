@@ -1,4 +1,4 @@
-﻿using BankSphere.Entity;
+using BankSphere.Entity;
 using BankSphere.Exceptions;
 using BankSphere.Util;
 using Microsoft.Data.SqlClient;
@@ -8,12 +8,13 @@ using System.Text;
 
 namespace BankSphere.Dao
 {
-    public class TransactionDaoSql : ITransactionService
+    public class TransactionDaoSql : ITransactionDao
     {
-        private IAccountService _accountDao;
-        private IFraudDetectionService _fraudDao;
+        private readonly SqlConnection conn = DBConnection.GetConnection();
+        private IAccountDao _accountDao;
+        private IFraudDetectionDao _fraudDao;
 
-        public TransactionDaoSql(IAccountService accountDao, IFraudDetectionService fraudDao)
+        public TransactionDaoSql(IAccountDao accountDao, IFraudDetectionDao fraudDao)
         {
             _accountDao = accountDao;
             _fraudDao = fraudDao;
@@ -77,8 +78,6 @@ namespace BankSphere.Dao
         {
             _accountDao.GetAccountById(accountId);
             List<Transaction> list = new List<Transaction>();
-
-            using SqlConnection conn = DBConnection.GetConnection();
             string sql = "SELECT * FROM [Transaction] WHERE AccountID = @AccId AND TransactionDate BETWEEN @From AND @To";
             using SqlCommand cmd = new SqlCommand(sql, conn);
             cmd.Parameters.AddWithValue("@AccId", accountId);
@@ -103,19 +102,19 @@ namespace BankSphere.Dao
 
         private Transaction InsertTransaction(int accountId, string type, decimal amount, int? relatedAccountId)
         {
-            using SqlConnection conn = DBConnection.GetConnection();
             string sql = @"INSERT INTO [Transaction] (AccountID, TransactionType, Amount, TransactionDate, RelatedAccountID)
                            OUTPUT INSERTED.TransactionID
                            VALUES (@AccId, @Type, @Amount, @Date, @RelId)";
+            DateTime now = DateTime.Now;
             using SqlCommand cmd = new SqlCommand(sql, conn);
             cmd.Parameters.AddWithValue("@AccId", accountId);
             cmd.Parameters.AddWithValue("@Type", type);
             cmd.Parameters.AddWithValue("@Amount", amount);
-            cmd.Parameters.AddWithValue("@Date", DateTime.Now);
+            cmd.Parameters.AddWithValue("@Date", now);
             cmd.Parameters.AddWithValue("@RelId", relatedAccountId.HasValue ? relatedAccountId.Value : DBNull.Value);
 
             int txnId = (int)cmd.ExecuteScalar();
-            return new Transaction(txnId, accountId, type, amount, DateTime.Now, relatedAccountId);
+            return new Transaction(txnId, accountId, type, amount, now, relatedAccountId);
         }
     }
 }

@@ -24,3 +24,9 @@ VALUES (1, 'Savings', 5000.00, '2026-02-01');
 SELECT TOP 1 * FROM Account ORDER BY AccountID DESC;
 
 SELeCT * from Account
+
+SELECT * FROM Customer
+
+select * from [Transaction]
+
+select * from Card

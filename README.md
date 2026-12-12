@@ -6,7 +6,7 @@ A console-based Digital Banking Platform built using **C# (.NET 10)**, **ADO.NET
 
 ## Project Management & Links
 
-* **Jira Scrum Board:** [BankSphere Jira Project](YOUR_JIRA_BOARD_LINK_HERE)
+* **Jira Scrum Board:** [BankSphere Jira Project](https://sece-team-roh77qjw.atlassian.net/jira/software/projects/BS/boards/5/timeline?atlOrigin=eyJpIjoiYmE3MWMxMTUzNmI4NDc3YTliZTE1MmVjYmI1MTE3MWYiLCJwIjoiaiJ9)
 * **GitHub Repository:** [BankSphere GitHub Repo](https://github.com/Dkimp-25/BankSphere)
 
 ---
