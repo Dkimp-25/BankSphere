@@ -1,27 +1,36 @@
+using BankSphere.Entity;
+using BankSphere.Services;
 using BankSphere.Util;
 using Microsoft.Data.SqlClient;
 using System;
 using System.Collections.Generic;
-using System.Text;
 
 namespace BankSphere.Dao
 {
     public class ReportGenerator
     {
         private readonly SqlConnection conn = DBConnection.GetConnection();
-        private ITransactionDao _txnService;
-        private IFraudDetectionDao _fraudService;
+        private readonly Func<int, DateTime, DateTime, List<Transaction>> _getStatement;
+        private readonly Func<List<FraudFlag>> _getUnreviewedFlags;
 
+        // Constructor 1: Used by MainModule with SQL DAOs
         public ReportGenerator(ITransactionDao txnService, IFraudDetectionDao fraudService)
         {
-            _txnService = txnService;
-            _fraudService = fraudService;
+            _getStatement = (accId, from, to) => txnService.GetStatement(accId, from, to);
+            _getUnreviewedFlags = () => fraudService.GetUnreviewedFlags();
+        }
+
+        // Constructor 2: Used by Unit Tests with Service Implementations (ITransaction, IFraudDetection)
+        public ReportGenerator(ITransaction txnService, IFraudDetection fraudService)
+        {
+            _getStatement = (accId, from, to) => txnService.GetStatement(accId, from, to);
+            _getUnreviewedFlags = () => fraudService.GetUnreviewedFlags();
         }
 
         public void PrintAccountStatement(int accountId, DateTime from, DateTime to)
         {
             Console.WriteLine($"\n--- Statement for Account #{accountId} ---");
-            var list = _txnService.GetStatement(accountId, from, to);
+            var list = _getStatement(accountId, from, to);
             if (list.Count == 0)
             {
                 Console.WriteLine("No transactions found.");
@@ -72,7 +81,7 @@ namespace BankSphere.Dao
         public void PrintUnreviewedFraudFlags()
         {
             Console.WriteLine("\n--- Unreviewed Fraud Flags ---");
-            var flags = _fraudService.GetUnreviewedFlags();
+            var flags = _getUnreviewedFlags();
             if (flags.Count == 0)
             {
                 Console.WriteLine("No unreviewed fraud flags.");

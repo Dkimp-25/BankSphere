@@ -4,34 +4,46 @@ using BankSphere.Util;
 using Microsoft.Data.SqlClient;
 using System;
 using System.Collections.Generic;
-using System.Text;
 
 namespace BankSphere.Dao
 {
     public class AccountDaoSql : IAccountDao
     {
         private readonly SqlConnection conn = DBConnection.GetConnection();
+
         public Account OpenAccount(Account account)
         {
-             
-            string sql = @"INSERT INTO Account (CustomerID, AccountType, Balance, OpenedDate, Status)
-                           OUTPUT INSERTED.AccountID
-                           VALUES (@CustId, @Type, @Balance, @OpenedDate, @Status)";
-            using SqlCommand cmd = new SqlCommand(sql, conn);
-            cmd.Parameters.AddWithValue("@CustId", account.CustomerID);
-            cmd.Parameters.AddWithValue("@Type", account.AccountType);
-            cmd.Parameters.AddWithValue("@Balance", account.Balance);
-            cmd.Parameters.AddWithValue("@OpenedDate", account.OpenedDate.ToDateTime(TimeOnly.MinValue));
-            cmd.Parameters.AddWithValue("@Status", account.Status);
+            using SqlTransaction sqlTxn = conn.BeginTransaction();
+            try
+            {
+                string sql = @"INSERT INTO Account (CustomerID, AccountType, Balance, OpenedDate, Status)
+                               OUTPUT INSERTED.AccountID
+                               VALUES (@CustId, @Type, @Balance, @OpenedDate, @Status)";
+                using SqlCommand cmd = new SqlCommand(sql, conn, sqlTxn);
+                cmd.Parameters.AddWithValue("@CustId", account.CustomerID);
+                cmd.Parameters.AddWithValue("@Type", account.AccountType);
+                cmd.Parameters.AddWithValue("@Balance", account.Balance);
+                cmd.Parameters.AddWithValue("@OpenedDate", account.OpenedDate.ToDateTime(TimeOnly.MinValue));
+                cmd.Parameters.AddWithValue("@Status", account.Status);
 
-            account.AccountID = (int)cmd.ExecuteScalar();
-            return account;
+                account.AccountID = (int)cmd.ExecuteScalar();
+                sqlTxn.Commit();
+                return account;
+            }
+            catch
+            {
+                sqlTxn.Rollback();
+                throw;
+            }
         }
 
-        public Account GetAccountById(int accountId)
+        public Account GetAccountById(int accountId) => GetAccountById(accountId, null);
+
+        public Account GetAccountById(int accountId, SqlTransaction? sqlTxn)
         {
             string sql = "SELECT * FROM Account WHERE AccountID = @Id";
-            using SqlCommand cmd = new SqlCommand(sql, conn);
+            SqlConnection activeConn = sqlTxn?.Connection ?? conn;
+            using SqlCommand cmd = new SqlCommand(sql, activeConn, sqlTxn);
             cmd.Parameters.AddWithValue("@Id", accountId);
 
             using SqlDataReader reader = cmd.ExecuteReader();
@@ -57,10 +69,13 @@ namespace BankSphere.Dao
             return list;
         }
 
-        public bool UpdateAccount(Account account)
+        public bool UpdateAccount(Account account) => UpdateAccount(account, null);
+
+        public bool UpdateAccount(Account account, SqlTransaction? sqlTxn)
         {
             string sql = "UPDATE Account SET Balance = @Balance, Status = @Status WHERE AccountID = @Id";
-            using SqlCommand cmd = new SqlCommand(sql, conn);
+            SqlConnection activeConn = sqlTxn?.Connection ?? conn;
+            using SqlCommand cmd = new SqlCommand(sql, activeConn, sqlTxn);
             cmd.Parameters.AddWithValue("@Balance", account.Balance);
             cmd.Parameters.AddWithValue("@Status", account.Status);
             cmd.Parameters.AddWithValue("@Id", account.AccountID);
@@ -69,10 +84,21 @@ namespace BankSphere.Dao
 
         public bool CloseAccount(int accountId)
         {
-            string sql = "UPDATE Account SET Status = 'Closed' WHERE AccountID = @Id";
-            using SqlCommand cmd = new SqlCommand(sql, conn);
-            cmd.Parameters.AddWithValue("@Id", accountId);
-            return cmd.ExecuteNonQuery() > 0;
+            using SqlTransaction sqlTxn = conn.BeginTransaction();
+            try
+            {
+                string sql = "UPDATE Account SET Status = 'Closed' WHERE AccountID = @Id";
+                using SqlCommand cmd = new SqlCommand(sql, conn, sqlTxn);
+                cmd.Parameters.AddWithValue("@Id", accountId);
+                bool updated = cmd.ExecuteNonQuery() > 0;
+                sqlTxn.Commit();
+                return updated;
+            }
+            catch
+            {
+                sqlTxn.Rollback();
+                throw;
+            }
         }
 
         private Account MapAccount(SqlDataReader reader)

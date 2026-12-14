@@ -6,15 +6,22 @@ using System.Collections.Generic;
 
 namespace BankSphere.Services
 {
-    public class CardServiceImpl : ICardDao
+    public class CardServiceImpl : ICard
     {
-        private IAccountDao _accountService;
-        private List<Card> _cards = new List<Card>();
+        private readonly IAccount _accountService;
+        private readonly IFraudDetection _fraudService;
+        private readonly List<Card> _cards = new List<Card>();
         private int _nextCardId = 1;
 
-        public CardServiceImpl(IAccountDao accountService)
+        public CardServiceImpl(IAccount accountService)
+            : this(accountService, new FraudDetectionServiceImpl())
+        {
+        }
+
+        public CardServiceImpl(IAccount accountService, IFraudDetection fraudService)
         {
             _accountService = accountService;
+            _fraudService = fraudService;
         }
 
         public Card IssueCard(Card card)

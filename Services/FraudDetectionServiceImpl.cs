@@ -5,7 +5,7 @@ using System.Collections.Generic;
 
 namespace BankSphere.Services
 {
-    public class FraudDetectionServiceImpl : IFraudDetectionDao
+    public class FraudDetectionServiceImpl : IFraudDetection
     {
         private List<FraudFlag> _flags = new List<FraudFlag>();
         private List<Transaction> _recentTransactions = new List<Transaction>();

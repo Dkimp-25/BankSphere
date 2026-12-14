@@ -7,7 +7,7 @@ using System.Text;
 
 namespace BankSphere.Services
 {
-    public class AccountServiceImpl : IAccountDao
+    public class AccountServiceImpl : IAccount
     {
         private readonly IAccountDao? _accountDao;
         private List<Account> _accounts = new List<Account>();

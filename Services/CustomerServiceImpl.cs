@@ -7,7 +7,7 @@ using System.Text;
 
 namespace BankSphere.Services
 {
-    public class CustomerServiceImpl : ICustomerDao
+    public class CustomerServiceImpl : ICustomer
     {
         private List<Customer> _customers = new List<Customer>();
         private int _nextId = 1;

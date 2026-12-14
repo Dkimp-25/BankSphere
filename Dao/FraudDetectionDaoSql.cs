@@ -3,19 +3,21 @@ using BankSphere.Util;
 using Microsoft.Data.SqlClient;
 using System;
 using System.Collections.Generic;
-using System.Text;
 
 namespace BankSphere.Dao
 {
     public class FraudDetectionDaoSql : IFraudDetectionDao
     {
         private readonly SqlConnection conn = DBConnection.GetConnection();
-        public FraudFlag? Evaluate(Transaction transaction)
-        {
 
-            // Prevent duplicate flag for the same TransactionID
+        public FraudFlag? Evaluate(Transaction transaction) => Evaluate(transaction, null);
+
+        public FraudFlag? Evaluate(Transaction transaction, SqlTransaction? sqlTxn)
+        {
+            SqlConnection activeConn = sqlTxn?.Connection ?? conn;
+
             string dupCheck = "SELECT COUNT(*) FROM FraudFlag WHERE TransactionID = @TxnId";
-            using (SqlCommand dupCmd = new SqlCommand(dupCheck, conn))
+            using (SqlCommand dupCmd = new SqlCommand(dupCheck, activeConn, sqlTxn))
             {
                 dupCmd.Parameters.AddWithValue("@TxnId", transaction.TransactionID);
                 if ((int)dupCmd.ExecuteScalar() > 0)
@@ -35,7 +37,7 @@ namespace BankSphere.Dao
                 string countSql = @"SELECT COUNT(*) FROM [Transaction]
                                     WHERE AccountID = @AccId AND TransactionType = 'Transfer'
                                     AND TransactionDate >= DATEADD(MINUTE, -10, GETDATE())";
-                using SqlCommand countCmd = new SqlCommand(countSql, conn);
+                using SqlCommand countCmd = new SqlCommand(countSql, activeConn, sqlTxn);
                 countCmd.Parameters.AddWithValue("@AccId", transaction.AccountID);
                 int recentTransfers = (int)countCmd.ExecuteScalar();
                 if (recentTransfers >= 3)
@@ -48,7 +50,7 @@ namespace BankSphere.Dao
                 string insertSql = @"INSERT INTO FraudFlag (TransactionID, Reason, FlaggedOn, Reviewed)
                                      OUTPUT INSERTED.FlagID
                                      VALUES (@TxnId, @Reason, @FlaggedOn, 0)";
-                using SqlCommand cmd = new SqlCommand(insertSql, conn);
+                using SqlCommand cmd = new SqlCommand(insertSql, activeConn, sqlTxn);
                 cmd.Parameters.AddWithValue("@TxnId", transaction.TransactionID);
                 cmd.Parameters.AddWithValue("@Reason", reason);
                 cmd.Parameters.AddWithValue("@FlaggedOn", flaggedOn);
@@ -101,10 +103,21 @@ namespace BankSphere.Dao
 
         public bool ReviewFlag(int flagId)
         {
-            string sql = "UPDATE FraudFlag SET Reviewed = 1 WHERE FlagID = @Id AND Reviewed = 0";
-            using SqlCommand cmd = new SqlCommand(sql, conn);
-            cmd.Parameters.AddWithValue("@Id", flagId);
-            return cmd.ExecuteNonQuery() > 0;
+            using SqlTransaction sqlTxn = conn.BeginTransaction();
+            try
+            {
+                string sql = "UPDATE FraudFlag SET Reviewed = 1 WHERE FlagID = @Id AND Reviewed = 0";
+                using SqlCommand cmd = new SqlCommand(sql, conn, sqlTxn);
+                cmd.Parameters.AddWithValue("@Id", flagId);
+                bool updated = cmd.ExecuteNonQuery() > 0;
+                sqlTxn.Commit();
+                return updated;
+            }
+            catch
+            {
+                sqlTxn.Rollback();
+                throw;
+            }
         }
     }
 }

@@ -7,14 +7,14 @@ using System.Text;
 
 namespace BankSphere.Services
 {
-    public class TransactionServiceImpl : ITransactionDao
+    public class TransactionServiceImpl : ITransaction
     {
-        private IAccountDao _accountService;
-        private IFraudDetectionDao _fraudService;
-        private List<Transaction> _transactions = new List<Transaction>();
+        private readonly IAccount _accountService;
+        private readonly IFraudDetection _fraudService;
+        private readonly List<Transaction> _transactions = new List<Transaction>();
         private int _nextTxnId = 1;
 
-        public TransactionServiceImpl(IAccountDao accountService, IFraudDetectionDao fraudService)
+        public TransactionServiceImpl(IAccount accountService, IFraudDetection fraudService)
         {
             _accountService = accountService;
             _fraudService = fraudService;
